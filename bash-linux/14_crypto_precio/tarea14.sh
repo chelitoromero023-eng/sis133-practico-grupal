@@ -28,6 +28,7 @@ print(f"{precio:.6f} {total:.4f}")
 
         if [ -n "$prev_precio" ]; then
             tendencia=$(python3 -c '
+import sys
 a = float(sys.argv[1])
 b = float(sys.argv[2])
 if a > b: print("up")
