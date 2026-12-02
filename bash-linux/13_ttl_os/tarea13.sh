@@ -1,34 +1,21 @@
 #!/usr/bin/env bash
-set -u
 
-if [ "$#" -ne 1 ]; then
-    echo "Uso: $0 <direccion_ip>"
+destino="${1:-8.8.8.8}"
+
+# Enviamos 1 ping y sacamos solo el numero que viene despues de ttl=
+ttl=$(ping -c 1 -W 2 "$destino" 2>/dev/null | grep -oiE 'ttl=[0-9]+' | head -n 1 | cut -d= -f2)
+
+if [ -z "$ttl" ]; then
+    echo "No se pudo obtener TTL de '$destino' (sin respuesta o sin red)."
     exit 1
 fi
 
-IP="$1"
-PING_OUT=$(ping -c 1 -W 2 "$IP" 2>/dev/null)
-
-if [ $? -ne 0 ] || [ -z "$PING_OUT" ]; then
-    echo "No se pudo obtener respuesta de $IP (host inalcanzable o bloquea ICMP)."
-    exit 1
-fi
-
-TTL=$(echo "$PING_OUT" | grep -oE 'ttl=[0-9]+' | head -n 1 | cut -d'=' -f2)
-
-if [ -z "$TTL" ]; then
-    echo "No se pudo extraer el valor TTL de la respuesta."
-    exit 1
-fi
-
-if [ "$TTL" -le 64 ]; then
-    SO="Linux / Unix / macOS (TTL base 64)"
-elif [ "$TTL" -le 128 ]; then
-    SO="Windows (TTL base 128)"
+if [ "$ttl" -le 64 ]; then
+    so="Linux / macOS / Android (TTL base ~64)"
+elif [ "$ttl" -le 128 ]; then
+    so="Windows (TTL base ~128)"
 else
-    SO="Dispositivo de red / Solaris / otro (TTL base 255)"
+    so="Dispositivo de red / Unix (TTL base ~255)"
 fi
 
-echo "IP: $IP | TTL recibido: $TTL | SO probable: $SO"
-
-#Uso: chmod +x script.sh && ./script.sh 8.8.8.8
+echo "Destino: $destino | TTL: $ttl | SO probable: $so"
