@@ -1,0 +1,12 @@
+*.out
+*.o
+*.exe
+*.bin
+a.out
+*.log
+*.tmp
+*.swp
+*.iso
+*.qcow2
+*.vdi
+*.vmdk
