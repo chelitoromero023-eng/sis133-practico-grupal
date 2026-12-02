@@ -1,43 +1,41 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include <iostream>
+#include <cstdlib>
+#include <ctime>
 #include <unistd.h>
 #include <sys/wait.h>
-#include <time.h>
 
-int main(void) {
-    pid_t pids[3];
-    int sleep_times[3] = {1, 2, 3};
-    int exit_codes[3]  = {11, 22, 33};
+int main() {
+    int codigos_salida[3] = {11, 22, 33};
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; ++i) {
         pid_t pid = fork();
+
         if (pid < 0) {
-            perror("fork");
+            std::cerr << "Error al crear proceso hijo " << i + 1 << std::endl;
             return 1;
+        } else if (pid == 0) {
+            srand(static_cast<unsigned int>(time(nullptr)) ^ static_cast<unsigned int>(getpid()));
+            int tiempo = (rand() % 3) + 1;
+            std::cout << "[Hijo " << i + 1 << "] PID=" << getpid()
+                      << ", PPID=" << getppid()
+                      << ", durmiendo " << tiempo << " s, saldrá con código "
+                      << codigos_salida[i] << std::endl;
+            sleep(tiempo);
+            return codigos_salida[i];
         }
-        if (pid == 0) {
-            srand((unsigned int)(time(NULL) ^ (getpid() * 7919)));
-            int delay = (rand() % 3) + 1; /* 1 a 3 segundos */
-            printf("[Hijo %d] PID=%d, PPID=%d, durmiendo %d s, saldrá con código %d\n",
-                   i + 1, getpid(), getppid(), delay, exit_codes[i]);
-            fflush(stdout);
-            sleep(delay);
-            _exit(exit_codes[i]);
-        }
-        pids[i] = pid;
     }
 
-    printf("[Padre PID=%d] Esperando que terminen los 3 hijos...\n", getpid());
+    std::cout << "[Padre PID=" << getpid() << "] Esperando que terminen los 3 hijos..." << std::endl;
+
     int status;
-    pid_t finished_pid;
-    int order = 1;
-    while ((finished_pid = waitpid(-1, &status, 0)) > 0) {
+    pid_t terminado;
+    int orden = 1;
+    while ((terminado = wait(&status)) > 0) {
         if (WIFEXITED(status)) {
-            printf("Orden %d -> PID %d terminó con código de salida: %d\n",
-                   order++, finished_pid, WEXITSTATUS(status));
+            std::cout << "Orden " << orden++ << " -> PID " << terminado
+                      << " terminó con código de salida: " << WEXITSTATUS(status) << std::endl;
         }
     }
-    (void)sleep_times;
+
     return 0;
 }
-//Compilación y ejecución: gcc -Wall -Wextra -o ej1 ej1.c && ./ej1
